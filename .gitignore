@@ -4,3 +4,4 @@
 /.lsp
 .nrepl-port
 *.pdf
+.DS_Store

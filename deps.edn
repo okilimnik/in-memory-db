@@ -1,1 +1,9 @@
-{:deps {org.clojure/core.rrb-vector {:mvn/version "0.2.0"}}}
+{:deps {org.clojure/core.rrb-vector {:mvn/version "0.2.0"}}
+ :aliases
+ {:test
+  {:extra-paths ["test"]
+   :extra-deps {com.cognitect/test-runner
+                {:git/url "https://github.com/cognitect-labs/test-runner"
+                 :sha     "3f288f1f16d167723ad87cc35b1dfee3c1681e10"}}
+   :main-opts  ["-m" "cognitect.test-runner"
+                "-d" "test"]}}}
