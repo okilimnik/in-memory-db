@@ -8,7 +8,7 @@
 ;; minimum degree, must be >= 2
 (def t 3)
 
-(defn valid-tree? [tree]
+(defn- valid-tree? [tree]
   (try
     (boolean
      (tree-seq (fn [[n keys & [children]]]
@@ -20,30 +20,33 @@
                     true))) #(nth % 2) tree))
     (catch Exception _ false)))
 
-(def tree (atom nil :validator valid-tree?))
+(def store {:items (ref nil :validator valid-tree?)})
 
-(defn update-at [s i v]
+(declare update!)
+(declare delete)
+
+(defn- update-at [s i v]
   (concat (take i s)
           (cons v (drop (inc i) s))))
 
-(defn insert-at [s i v]
+(defn- insert-at [s i v]
   (concat (take i s)
           (cons v (drop i s))))
 
-(defn drop-at [s i]
+(defn- drop-at [s i]
   (concat (take i s) (drop (inc i) s)))
 
 (defn search [x k]
   (let [[n keys & [children]] x]
     (loop [i 0]
-      (if (and (< i n) (> k (nth keys i)))
+      (if (and (< i n) (> (:_id k) (:_id (nth keys i))))
         (recur (inc i))
-        (if (and (< i n) (= k (nth keys i)))
-          (list x i)
+        (if (and (< i n) (= (:_id k) (:_id (nth keys i))))
+          (nth keys i)
           (when (first children) ;; internal node? TODO: better check?
             (search (nth children i) k)))))))
 
-(defn split-child [x i]
+(defn- split-child [x i]
   (let [[x-n x-keys & [x-children]] x
         [_ y-keys & [y-children]] (nth x-children i)
         a (list (dec t) (take (dec t) y-keys) (take t y-children))
@@ -54,17 +57,17 @@
                   (list a b)
                   (drop (inc i) x-children)))))
 
-(defn split-root [x]
+(defn- split-root [x]
   (split-child (list 0 '() (list x)) 0))
 
-(defn full? [n]
+(defn- full? [n]
   (= n (dec (* 2 t))))
 
-(defn insert-non-full [x k]
+(defn- insert-non-full [x k]
   (let [[n keys & [children]] x]
     (if (first children) ;; internal node?
       (let [i (loop [i (dec n)]
-                (if (and (>= i 1) (< k (nth keys i)))
+                (if (and (>= i 1) (< (:_id k) (:_id (nth keys i))))
                   (recur (dec i))
                   i))
             [new-x splitted?] (if (full? (first (nth children (inc i))))
@@ -72,15 +75,15 @@
                                 (list x false))
             [new-x-n new-x-keys & [new-x-children]] new-x
             new-i (cond-> i
-                    (> k (nth new-x-keys i)) inc
+                    (> (:_id k) (:_id (nth new-x-keys i))) inc
                     splitted? inc)
             z (insert-non-full (nth new-x-children new-i) k)]
         (list new-x-n new-x-keys
               (concat (take new-i new-x-children)
                       (cons z (drop (inc new-i) new-x-children)))))
       (list (inc n)
-            (concat (take-while #(< % k) keys)
-                    (cons k (drop-while #(< % k) keys)))
+            (concat (take-while #(< (:_id %) (:_id k)) keys)
+                    (cons k (drop-while #(< (:_id %) (:_id k)) keys)))
             '()))))
 
 (defn insert [x k]
@@ -92,15 +95,13 @@
         (insert-non-full x k)))
     (list 1 (list k) '())))
 
-(defn flatten-check [x]
+(defn- flatten-check [x]
   (let [[n _ & [children]] x]
     (if (= n 0)
       (first children)
       x)))
 
-(declare delete)
-
-(defn delete-in-node [[n keys & [children]] k i]
+(defn- delete-in-node [[n keys & [children]] k i]
   (if (first children) ;; internal node?
     (let [a (nth children i)
           b (nth children (inc i))
@@ -127,11 +128,11 @@
            (list (dec n) (concat (take i keys)
                                  (drop (inc i) keys))
                  (concat (take i children)
-                         (cons new-a (drop (+ i 2) children)))))))) 
+                         (cons new-a (drop (+ i 2) children))))))))
     (flatten-check
-     (list (dec n) (remove #(= % k) keys) children))))
+     (list (dec n) (remove #(= (:_id %) (:_id k)) keys) children)))) ;; TODO: should be (drop-at keys i)
 
-(defn delete-in-child [[n keys & [children]] k i]
+(defn- delete-in-child [[n keys & [children]] k i]
   (let [z (nth children i)
         a (when (> i 0) (nth children (dec i)))
         b (when (< i n) (nth children (inc i)))
@@ -182,15 +183,28 @@
   (when x
     (let [[n keys] x]
       (loop [i 0]
-        (if (and (< i n) (> k (nth keys i)))
+        (if (and (< i n) (> (:_id k) (:_id (nth keys i))))
           (recur (inc i))
-          (if (= k (nth keys i))
+          (if (= (:_id k) (:_id (nth keys i)))
             (delete-in-node x k i)
             (delete-in-child x k i)))))))
 
-(comment
-  (swap! tree #(reduce insert % (range 100)))
-  
-  
-  (swap! tree #(reduce delete % (range 100)))
-  )
+(defn- update-in-node [[n keys & [children]] k i]
+  (list (dec n) (update-at keys i k) children))
+
+(defn- update-in-child [[n keys & [children]] k i]
+  (let [z (nth children i)
+        new-z (update! z k)
+        new-x (list n keys (update-at children i new-z))]
+    new-x))
+
+(defn update! [x k]
+  (prn "updating " k)
+  (when x
+    (let [[n keys] x]
+      (loop [i 0]
+        (if (and (< i n) (> (:_id k) (:_id (nth keys i))))
+          (recur (inc i))
+          (if (= (:_id k) (:_id (nth keys i)))
+            (update-in-node x k i)
+            (update-in-child x k i)))))))

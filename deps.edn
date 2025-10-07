@@ -1,9 +1,11 @@
-{:deps {org.clojure/core.rrb-vector {:mvn/version "0.2.0"}}
- :aliases
- {:test
-  {:extra-paths ["test"]
-   :extra-deps {com.cognitect/test-runner
-                {:git/url "https://github.com/cognitect-labs/test-runner"
-                 :sha     "3f288f1f16d167723ad87cc35b1dfee3c1681e10"}}
-   :main-opts  ["-m" "cognitect.test-runner"
-                "-d" "test"]}}}
+{:deps    {org.clojure/clojure         {:mvn/version "1.12.2"}
+           org.clojure/core.rrb-vector {:mvn/version "0.2.0"}
+           com.taoensso/timbre         {:mvn/version "6.8.0"}
+           metosin/jsonista            {:mvn/version "0.3.13"}
+           ring/ring-core              {:mvn/version "1.15.3"}
+           ring/ring-jetty-adapter     {:mvn/version "1.15.3"}}
+ :aliases {:test {:extra-paths ["test"]
+                  :extra-deps  {com.cognitect/test-runner {:git/url "https://github.com/cognitect-labs/test-runner"
+                                                           :sha     "3f288f1f16d167723ad87cc35b1dfee3c1681e10"}}
+                  :main-opts   ["-m" "cognitect.test-runner"
+                                "-d" "test"]}}}
