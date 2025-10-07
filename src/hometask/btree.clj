@@ -54,7 +54,6 @@
   (= n (dec (* 2 t))))
 
 (defn insert-non-full [x k]
-  (prn x)
   (let [[n keys & [children]] x]
     (if (first children) ;; internal node?
       (let [i (loop [i (dec n)]
@@ -82,7 +81,51 @@
       (insert-non-full (split-root x) k)
       (insert-non-full x k))))
 
-(defn delete [x k])
+(defn delete [x k]
+  (let [[n keys & [children]] x]
+    (loop [i 0]
+      (if (and (< i n) (> k (nth keys i)))
+        (recur (inc i))
+        (if (and (< i n) (= k (nth keys i)))
+          (if (first children) ;; internal node?
+            (let [a (nth children i)
+                  b (nth children (inc i))
+                  [a-n a-keys & [a-children]] a
+                  [b-n b-keys & [b-children]] b]
+              (cond
+                (>= a-n t) (let [k' (last a-keys)
+                                 new-a (delete a k')]
+                             (list n (concat (take i keys)
+                                             (cons k' (drop (inc i) keys)))
+                                   (concat (take i children)
+                                           (cons new-a (drop (inc i) children)))))
+                (and (= a-n (dec t))
+                     (>= b-n t)) (let [k' (first b-keys)
+                                       new-b (delete b k')]
+                                   (list n (concat (take i keys)
+                                                   (cons k' (drop (inc i) keys)))
+                                         (concat (take (inc i) children)
+                                                 (cons new-b (drop (+ i 2) children)))))
+                (and (= a-n (dec t))
+                     (= b-n (dec t))) (let [new-a (list (+ a-n b-n) (concat a-keys b-keys) (concat a-children b-children))
+                                            new-n (dec n)]
+                                        (if (zero? new-n)
+                                          new-a
+                                          (list new-n (concat (take i keys)
+                                                              (drop (inc i) keys))
+                                                (concat (take i children)
+                                                        (cons new-a (drop (+ i 2) children))))))))
 
-(swap! tree insert 76)
+            (list (dec n) (remove #(= % k) keys) children))
+          (if (first children) ;; internal node? TODO: better check?
+            (let [z (delete (nth children i) k)]
+              (list n keys
+                    (concat (take i children)
+                            (cons z (drop (inc i) children)))))
+            x))))))
+
+(swap! tree insert 22)
 (search @tree 90)
+
+(swap! tree delete 322)
+(delete @tree 56)
