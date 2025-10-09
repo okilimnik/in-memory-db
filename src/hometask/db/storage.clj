@@ -2,8 +2,9 @@
 
 (defprotocol IStorage
   "Storage interface"
-  (insert! [a b] "bar docs")
-  (get-by-id [a b] "bar docs")
-  (update! [a b] "bar docs")
-  (delete! [a b] "bar docs")
-  (query [a b] "bar docs"))
+  (insert! [this doc] "Insert operation")
+  (insert-bulk! [this docs] "Bulk insert operation")
+  (get-by-id [this id] "Get operation")
+  (update! [this doc] "Update operation")
+  (delete! [this id] "Delete operation")
+  (query [this q] "Query operation"))
