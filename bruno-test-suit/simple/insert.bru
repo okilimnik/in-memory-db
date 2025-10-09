@@ -1,0 +1,28 @@
+meta {
+  name: insert
+  type: http
+  seq: 1
+}
+
+post {
+  url: http://localhost:3000/items
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "_id": 1,
+    "name": "book",
+    "price": 12.99,
+    "tags": [
+      "edu",
+      "sale"
+    ],
+    "stock": 5
+  }
+}
+
+settings {
+  encodeUrl: true
+}

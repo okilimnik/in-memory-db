@@ -22,12 +22,8 @@
 (defmethod ig/halt-key! :adapter/jetty [_ server]
   (.stop server))
 
-#_(defmethod ig/halt-key! :database/connection [_ db]
+(defmethod ig/halt-key! :database/connection [_ db]
   (db/clear! db))
 
 (defn -main []
   (ig/init config))
-
-(comment
-  (defn stop []
-    (ig/halt! system)))

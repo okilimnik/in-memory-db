@@ -70,10 +70,13 @@
   (update! [this v] (update! this v))
   (delete! [this id] (delete! this id))
   (query [{:keys [table-store]} q] (db/query table-store q))
+  (clear! [{:keys [table-store index-store]}]
+    (db/clear! table-store)
+    (db/clear! index-store))
   #_(query-indexed [{:keys [table-store index-store]} q] (db/query-indexed table-store q index-store)))
 
 (defn make-store []
   (InMemoryStore. (index/make-store) (table/make-store) (atom -1)))
 
-(defn clear! [db]
-  (db/clear! db))
+(defn clear! [store]
+  (db/clear! store))

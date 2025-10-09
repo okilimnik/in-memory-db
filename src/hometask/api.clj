@@ -15,7 +15,8 @@
 (defn router [db]
   (ring/ring-handler
    (ring/router
-    [["/items" {:post {:handler handler/insert!}}
+    [["/items"
+      ["/" {:post {:handler handler/insert!}}]
       ["/bulk" {:post {:handler handler/insert-bulk!}}]
       ["/query" {:post {:handler handler/query}}]
       ["/get/:id" {:get {:parameters {:path {:id int?}}

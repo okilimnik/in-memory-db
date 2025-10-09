@@ -2,7 +2,10 @@
   (:require
    [hometask.db.storage :as db]))
 
+;; TODO: response codes, on failure as well
+
 (defn insert! [store doc]
+  (prn doc)
   (db/insert! store doc))
 
 (defn insert-bulk! [store docs]
