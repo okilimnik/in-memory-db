@@ -11,51 +11,49 @@
   [{:keys [id-pointer]} doc]
   (if (:_id doc)
     (do
-      (commute id-pointer #(max (:_id doc) %))
+      (swap! id-pointer #(max (:_id doc) %))
       doc)
-    (assoc doc :_id (commute id-pointer inc))))
+    (assoc doc :_id (swap! id-pointer inc))))
 
-(defn- insert-sync!
-  "Inserts docs. Should be called in dosync."
+(defn- insert-doc-with-id!
+  "Inserts doc that have id."
   [{:keys [index-store table-store]} doc]
-  (if-let [_new? (not (db/get-by-id @index-store (:_id doc)))]
-    (do (alter index-store #(do (db/insert! % doc) %))
-        (alter table-store #(do (db/insert! % doc) %)))
+  (if-let [_new? (not (db/get-by-id index-store (:_id doc)))]
+    (do (db/insert! index-store doc)
+        (db/insert! table-store doc)
+        doc)
     (throw (ex-info "Document with such ID already exists." {:_id (:_id doc)}))))
 
 (defn insert! [db doc]
-  (dosync
-   (let [doc-with-id (with-id db doc)]
-     (insert-sync! db doc-with-id)
-     doc-with-id)))
+  (let [doc-with-id (with-id db doc)]
+    (insert-doc-with-id! db doc-with-id)))
 
 (defn insert-bulk! [db docs]
-  (dosync
-   (doseq [doc (->> docs (map (partial with-id db)) (sort-by :_id))]
-     (insert-sync! db doc))))
+  (->> docs
+       (map (partial with-id db))
+       (sort-by :_id)
+       (mapv (partial insert-doc-with-id! db))))
 
 (defn update! [{:keys [index-store table-store]} doc]
   (if-let [id (:_id doc)]
-    (if-let [_exists? (db/get-by-id @index-store id)]
-      (dosync
-       (alter index-store #(do (db/update! % doc) %))
-       (alter table-store #(do (db/update! % doc) %)))
+    (if-let [_exists? (db/get-by-id index-store id)]
+      (do (db/update! index-store doc)
+          (db/update! table-store doc))
       (throw (ex-info "No such document." {:_id id})))
     (throw (ex-info "Update operation requires document ID." {}))))
 
 (defn delete! [{:keys [index-store table-store]} id]
-  (dosync
-   (alter index-store #(do (db/delete! % id) %))
-   (alter table-store #(do (db/delete! % id) %))))
+  (db/delete! index-store id)
+  (db/delete! table-store id))
 
 (defrecord InMemoryStore [index-store table-store id-pointer]
   IStorage
   (insert! [this v] (insert! this v))
   (insert-bulk! [this docs] (insert-bulk! this docs))
-  (get-by-id [{:keys [index-store]} id] (db/get-by-id @index-store id))
+  (get-by-id [{:keys [index-store]} id] (db/get-by-id index-store id))
   (update! [this v] (update! this v))
   (delete! [this id] (delete! this id))
   (query [{:keys [table-store]} q] (db/query @table-store q)))
 
 (defn make-store []
-  (InMemoryStore. (ref (index/make-store)) (ref (table/make-store)) (ref 0)))
+  (InMemoryStore. (index/make-store) (table/make-store) (atom -1)))
