@@ -4,8 +4,8 @@
    [hometask.db.storage :as db]
    [hometask.db.table :as table]))
 
-(def index-store (index/make-store))
-(def table-store (table/make-store))
+(def index-store (ref (index/make-store)))
+(def table-store (ref (table/make-store)))
 (def id-pointer (ref 0))
 
 (defn- with-id

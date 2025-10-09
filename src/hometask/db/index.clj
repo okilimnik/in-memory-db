@@ -1,17 +1,14 @@
-(ns hometask.db.index 
+(ns hometask.db.index
   (:require
    [hometask.db.storage :refer [IStorage]]))
 
-(def store (ref {:counter 0}))
-
 (defrecord IndexStore [*storage]
   IStorage
-  (insert! [this a b] "bar docs")
-  (insert-bulk! [this a b] "bar docs")
-  (get-by-id [this a b] "bar docs")
-  (update! [this a b] "bar docs")
-  (delete! [this a b] "bar docs")
-  (query [this a b] "bar docs"))
+  (insert! [{:keys [*storage]} v] (swap! *storage assoc (:_id v) v))
+  (get-by-id [{:keys [*storage]} id] (get @*storage id))
+  (update! [{:keys [*storage]} v] (swap! *storage update (:_id v) merge v))
+  (delete! [{:keys [*storage]} id] (swap! *storage dissoc id))
+  (query [_ q] (throw (ex-info "Operation is not supported on index sore" {:query q}))))
 
 (defn make-store []
-  (IndexStore. store))
+  (IndexStore. (atom {})))
