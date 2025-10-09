@@ -7,4 +7,5 @@
   (get-by-id [this id] "Get operation")
   (update! [this doc] "Update operation")
   (delete! [this id] "Delete operation")
-  (query [this q] "Query operation"))
+  (query [this q] "Query operation")
+  (query-indexed [this q index-store] "Optimized query operation"))

@@ -40,6 +40,7 @@
       (throw (ex-info "Documents have duplicates." {})))))
 
 ;; TODO: think more through insert-bulk! validation logic
+;; Could be save inserted docs ids, and revert on a failure
 (defn insert-bulk! [db docs]
   (->> docs
        (map (partial with-id db))
@@ -68,7 +69,8 @@
   (get-by-id [{:keys [index-store]} id] (db/get-by-id index-store id))
   (update! [this v] (update! this v))
   (delete! [this id] (delete! this id))
-  (query [{:keys [table-store]} q] (db/query @table-store q)))
+  (query [{:keys [table-store]} q] (db/query @table-store q))
+  (query-indexed [{:keys [table-store index-store]} q] (db/query-indexed @table-store q index-store)))
 
 (defn make-store []
   (InMemoryStore. (index/make-store) (table/make-store) (atom -1)))

@@ -1,7 +1,6 @@
 (ns hometask.db.table
   (:require
    [clojure.string :as str]
-   [clojure.walk :as walk]
    [hometask.db.storage :refer [IStorage] :as db]
    [hometask.utils :refer [deep-merge]]))
 
@@ -62,21 +61,27 @@
       $not: <expr>          - Logical NOT of a single expr
   
       Example filter:
-      {:$and [{:price {:$gte 10 :$lte 20}} {:stock {:$gt 0}}]}
-      {:supplier {:country {:$eq \"US\"}}}
-      {:$or [{:discontinued {:$eq false}} {:stock {:$gte 10}}]}
+      {\"$and\" [{\"price\" {\"$gte\" 10 \"$lte\" 20}} {\"stock\" {\"$gt\" 0}}]}
+      {\"supplier.country\" {\"$eq\" \"US\"}}}
+      {\"$or\" [{\"discontinued\" {\"$eq\" false}} {\"stock\" {\"$gte\" 10}}]}
    
    Example query: 
-      {:filter {:$and [{:price {:$gte 10 :$lte 20}} {:stock {:$gt 0}}]}}
-
-
+      {\"filter\" {\"$and\" [{\"price\" {\"$gte\" 10 \"$lte\" 20}} {\"stock\" {\"$gt\" 0}}]}}
    "
-  [table {filter-clause :filter projections :project sorting :sort limit :limit}]
+  [table q]
   (-> table
-      (apply-filters filter-clause)
-      (apply-projections projections)
-      (apply-sort sorting)
-      (apply-limit limit)))
+      (apply-filters (get q "filter"))
+      (apply-projections (get q "project"))
+      (apply-sort (get q "sort"))
+      (apply-limit (get q "limit"))))
+
+;; TODO: what does this requirement even mean???
+(defn- query-indexed-impl [table q index-store]
+  #_(let [[outer inner] (apply vec (get q "filter"))]
+    (if (= outer "_id")
+      (let [[op op-val] (apply vec inner)]
+        (if (= op "$eq")
+          (let [rows (select-keys)]))))))
 
 (defrecord TableStorage [*storage]
   IStorage
@@ -86,7 +91,8 @@
   (update! [{:keys [*storage] :as this} v] (let [new-v (merge (db/get-by-id this (:_id v)) v)]
                                              (swap! *storage #(-> % (disj v) (conj new-v)))))
   (delete! [{:keys [*storage]} id] (swap! *storage disj {:_id id}))
-  (query [{:keys [*storage]} q] (query-impl @*storage q)))
+  (query [{:keys [*storage]} q] (query-impl @*storage q))
+  (query-indexed [{:keys [*storage]} q index-store] (query-indexed-impl @*storage q index-store)))
 
 (defn make-store []
   (TableStorage. (atom (sorted-set-by docs-comparator))))
