@@ -1,6 +1,7 @@
 (ns hometask.db.table
   (:require
    [clojure.string :as str]
+   [clojure.walk :as walk]
    [hometask.db.storage :refer [IStorage] :as db]
    [hometask.utils :refer [deep-merge]]))
 
@@ -28,6 +29,28 @@
     (for [doc docs]
       (reduce #(deep-merge %1 (assoc-in {} %2 (get-in doc %2))) {:_id (:_id doc)} paths))))
 
+(def filter-ops-mapping
+  {"$or" 'or "$and" 'and "$not" 'not "$gte" <= "$gt" < "$lte" >= "$lt" > "$eq" =})
+
+;;{"price" {"$gte" 10 "$lte" 20}} -> (and (<= 10 price) (>= 20 price))
+(defn- clause->clojure-form [clause]
+  (let [[k v] (first clause)
+        items (into [] v)]
+    (cons 'and (map (fn [[op op-val]] (seq (conj [(get filter-ops-mapping op) op-val] k))) items))))
+
+(defn- create-filter [filter-clause]
+  (let [[outer inner] (apply vec filter-clause)
+        logical-clause (get filter-ops-mapping outer)]
+    (if logical-clause
+      (cons outer (map clause->clojure-form inner))
+      (clause->clojure-form filter-clause))))
+
+(create-filter {"$and" [{"price" {"$gte" 10 "$lte" 20}}
+                        {"stock" {"$gt" 0}}]})
+
+(defn- apply-filters [docs filter-clause]
+  (filter (create-filter filter-clause) docs))
+
 (defn- query-impl
   "Query supports filtering, projection, sorting and limiting:
    Filtering:
@@ -45,8 +68,9 @@
 
 
    "
-  [table {filter-clauses :filter projections :project sorting :sort limit :limit}]
+  [table {filter-clause :filter projections :project sorting :sort limit :limit}]
   (-> table
+      (apply-filters filter-clause)
       (apply-projections projections)
       (apply-sort sorting)
       (apply-limit limit)))
