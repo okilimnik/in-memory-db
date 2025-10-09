@@ -128,4 +128,89 @@
                :name "Alan"
                :price 15
                :supplier {:country "USA"
-                          :country-code 1}}] (#'sut/apply-filters docs {"$not" {"price" {"$gte" 20}}}))))))
+                          :country-code 1}}] (#'sut/apply-filters docs {"$not" {"price" {"$gte" 20}}}))))
+
+    (testing "$eq"
+      (is (= [{:_id 3
+               :name "Birk"
+               :price 20
+               :supplier {:country "France"
+                          :country-code 3}}
+              {:_id 4
+               :name "Stefan"
+               :price 20
+               :supplier {:country "France"
+                          :country-code 3}}] (#'sut/apply-filters docs {"price" {"$eq" 20}}))))
+
+    (testing "$ne"
+      (is (= [{:_id 1
+               :name "Alan"
+               :price 15
+               :supplier {:country "USA"
+                          :country-code 1}}
+              {:_id 2
+               :name "Burk"
+               :price 40
+               :supplier {:country "Canada"
+                          :country-code 2}}] (#'sut/apply-filters docs {"price" {"$ne" 20}}))))
+
+    (testing "$gt"
+      (is (= [{:_id 2
+               :name "Burk"
+               :price 40
+               :supplier {:country "Canada"
+                          :country-code 2}}] (#'sut/apply-filters docs {"price" {"$gt" 20}}))))
+
+    (testing "$gte"
+      (is (= [{:_id 2
+               :name "Burk"
+               :price 40
+               :supplier {:country "Canada"
+                          :country-code 2}}
+              {:_id 3
+               :name "Birk"
+               :price 20
+               :supplier {:country "France"
+                          :country-code 3}}
+              {:_id 4
+               :name "Stefan"
+               :price 20
+               :supplier {:country "France"
+                          :country-code 3}}] (#'sut/apply-filters docs {"price" {"$gte" 20}}))))
+
+    (testing "$lt"
+      (is (= [{:_id 1
+               :name "Alan"
+               :price 15
+               :supplier {:country "USA"
+                          :country-code 1}}] (#'sut/apply-filters docs {"price" {"$lt" 20}}))))
+
+    (testing "$lte"
+      (is (= [{:_id 1
+               :name "Alan"
+               :price 15
+               :supplier {:country "USA"
+                          :country-code 1}}
+              {:_id 3
+               :name "Birk"
+               :price 20
+               :supplier {:country "France"
+                          :country-code 3}}
+              {:_id 4
+               :name "Stefan"
+               :price 20
+               :supplier {:country "France"
+                          :country-code 3}}] (#'sut/apply-filters docs {"price" {"$lte" 20}}))))
+
+    (testing "dotted path"
+      (is (= [{:_id 1
+               :name "Alan"
+               :price 15
+               :supplier {:country "USA"
+                          :country-code 1}}] (#'sut/apply-filters docs {"supplier.country" {"$eq" "USA"}})))
+      (is (= [{:_id 3
+               :name "Birk"
+               :price 20
+               :supplier {:country "France"
+                          :country-code 3}}] (#'sut/apply-filters docs {"$and" [{"name" {"$eq" "Birk"}}
+                                                                                {"supplier.country-code" {"$gt" 2}}]}))))))
