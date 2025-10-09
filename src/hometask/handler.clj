@@ -48,11 +48,12 @@
        :body   (merge {:error (ex-message e)}
                       (ex-data e))})))
 
-(defn query [{store :db q :body-params}]
-  (try
-    {:status 200
-     :body   (db/query store q)}
-    (catch Exception e
-      {:status 404
-       :body   (merge {:error (ex-message e)}
-                      (ex-data e))})))
+(defn query [{store :db body :body-params}]
+  (let [q (-> body json/write-value-as-string json/read-value)] ;; that's stupid, should be a better way
+    (try
+      {:status 200
+       :body   (db/query store q)}
+      (catch Exception e
+        {:status 404
+         :body   (merge {:error (ex-message e)}
+                        (ex-data e))}))))

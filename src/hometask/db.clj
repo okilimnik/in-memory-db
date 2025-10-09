@@ -40,7 +40,7 @@
       (throw (ex-info "Documents have duplicates." {})))))
 
 ;; TODO: think more through insert-bulk! validation logic
-;; Could be save inserted docs ids, and revert on a failure
+;; Could be saving inserted docs ids, and revert on a failure
 (defn insert-bulk! [db docs]
   (->> docs
        (map (partial with-id db))

@@ -17,20 +17,22 @@ headers {
 body:json {
   {
     "filter": {
-      "$and" [
+      "$and": [
         {
-          "price": {
-            "$gte": 10,
-            "$lte": 20
+          "age": {
+            "$gte": 20,
+            "$lte": 40
           }
         },
         {
-          "stock": {
-            "$gt": 0
+          "hair.type": {
+            "$eq": "Curly"
           }
         }
       ]
-    }
+    },
+    "project": ["username"],
+    "limit": 5
   }
 }
 

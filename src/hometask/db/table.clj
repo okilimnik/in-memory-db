@@ -51,7 +51,9 @@
       (eval (pred-form doc)))))
 
 (defn- apply-filters [docs filter-clause]
-  (filter (create-filter filter-clause) docs))
+  (if filter-clause
+    (filter (create-filter filter-clause) docs)
+    docs))
 
 (defn- query-impl
   "Query supports filtering, projection, sorting and limiting:
