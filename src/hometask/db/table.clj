@@ -30,7 +30,7 @@
       (reduce #(deep-merge %1 (assoc-in {} %2 (get-in doc %2))) {:_id (:_id doc)} paths))))
 
 (def filter-ops-mapping
-  {"$or" 'or "$and" 'and "$not" 'not "$gte" <= "$gt" < "$lte" >= "$lt" > "$eq" =})
+  {"$or" 'or "$and" 'and "$not" 'not "$gte" <= "$gt" < "$lte" >= "$lt" > "$eq" = "$ne" not=})
 
 (defn- clause->fn [clause]
   (let [[k v] (first clause)
@@ -43,8 +43,10 @@
   (let [[outer inner] (apply vec filter-clause)
         outer-logical-clause (get filter-ops-mapping outer)
         pred-form (fn [doc]
-                    (if outer-logical-clause
-                      (cons outer-logical-clause (map #((clause->fn %) doc) inner))
+                    (cond
+                      (= outer "$not") (list outer-logical-clause ((clause->fn inner) doc))
+                      outer-logical-clause (cons outer-logical-clause (map #((clause->fn %) doc) inner))
+                      :else
                       ((clause->fn filter-clause) doc)))]
     (fn [doc]
       (eval (pred-form doc)))))

@@ -76,16 +76,56 @@
 
 (deftest apply-filters-test
   (let [docs [{:_id 1
-               :price 15}
-              {:_id 2
-               :name "Burk"}]]
-    (testing "$or"
-      (is (= [{:_id 1
                :name "Alan"
+               :price 15
                :supplier {:country "USA"
                           :country-code 1}}
               {:_id 2
                :name "Burk"
+               :price 40
                :supplier {:country "Canada"
-                          :country-code 2}}] (#'sut/apply-filters docs {"$and" [{"price" {"$gte" 10 "$lte" 20}}
-                                                                                {"stock" {"$gt" 0}}]}))))))
+                          :country-code 2}}
+              {:_id 3
+               :name "Birk"
+               :price 20
+               :supplier {:country "France"
+                          :country-code 3}}
+              {:_id 4
+               :name "Stefan"
+               :price 20
+               :supplier {:country "France"
+                          :country-code 3}}]]
+    (testing "$or"
+      (is (= docs (#'sut/apply-filters docs {"$or" [{"price" {"$gte" 10 "$lte" 20}}
+                                                    {"supplier.country" {"$eq" "Canada"}}]})))
+      (is (= [{:_id 1
+               :name "Alan"
+               :price 15
+               :supplier {:country "USA"
+                          :country-code 1}}
+              {:_id 2
+               :name "Burk"
+               :price 40
+               :supplier {:country "Canada"
+                          :country-code 2}}] (#'sut/apply-filters docs {"$or" [{"price" {"$lt" 20}}
+                                                                               {"name" {"$eq" "Burk"}}]}))))
+
+    (testing "$and"
+      (is (= [{:_id 3
+               :name "Birk"
+               :price 20
+               :supplier {:country "France"
+                          :country-code 3}}
+              {:_id 4
+               :name "Stefan"
+               :price 20
+               :supplier {:country "France"
+                          :country-code 3}}] (#'sut/apply-filters docs {"$and" [{"price" {"$gte" 10}}
+                                                                                {"supplier.country" {"$eq" "France"}}]}))))
+
+    (testing "$not"
+      (is (= [{:_id 1
+               :name "Alan"
+               :price 15
+               :supplier {:country "USA"
+                          :country-code 1}}] (#'sut/apply-filters docs {"$not" {"price" {"$gte" 20}}}))))))
