@@ -3,7 +3,10 @@
    [hometask.api :as api]
    [hometask.db :as db]
    [integrant.core :as ig]
-   [ring.adapter.jetty :refer [run-jetty]]))
+   [ring.adapter.jetty :refer [run-jetty]]
+   [taoensso.timbre :as logging]))
+
+(logging/set-min-level! :info)
 
 (def config
   {:adapter/jetty {:handler (ig/ref :handler/run-app) :port 3000}

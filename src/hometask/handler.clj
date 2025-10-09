@@ -1,24 +1,59 @@
 (ns hometask.handler
   (:require
-   [hometask.db.storage :as db]))
+   [hometask.db.storage :as db]
+   [jsonista.core :as json]))
 
-;; TODO: response codes, on failure as well
+(defn insert! [{store :db doc :body-params}]
+  (try
+    {:status 201
+     :body   (db/insert! store doc)}
+    (catch Exception e
+      {:status 409
+       :body   (merge {:error (ex-message e)}
+                      (ex-data e))})))
 
-(defn insert! [store doc]
-  (prn doc)
-  (db/insert! store doc))
+(defn insert-bulk! [{store :db docs :body-params}]
+  (try
+    {:status 201
+     :body   (db/insert-bulk! store docs)}
+    (catch Exception e
+      {:status 409
+       :body   (merge {:error (ex-message e)}
+                      (ex-data e))})))
 
-(defn insert-bulk! [store docs]
-  (db/insert-bulk! store docs))
+(defn get-by-id [{store :db params :path-params}]
+  (try
+    {:status 200
+     :body   (db/get-by-id store (:id params))}
+    (catch Exception e
+      {:status 404
+       :body   (merge {:error (ex-message e)}
+                      (ex-data e))})))
 
-(defn get-by-id [store id]
-  (db/get-by-id store id))
+(defn update! [{store :db doc :body-params}]
+  (try
+    {:status 200
+     :body   (db/update! store doc)}
+    (catch Exception e
+      {:status 404
+       :body   (merge {:error (ex-message e)}
+                      (ex-data e))})))
 
-(defn update! [store doc]
-  (db/update! store doc))
+(defn delete! [{store :db params :path-params}]
+  (try
+    {:status 20
+     :body   (db/delete! store (:id params))}
+    (catch Exception e
+      {:status 404
+       :body   (merge {:error (ex-message e)}
+                      (ex-data e))})))
 
-(defn delete! [store id]
-  (db/delete! store id))
-
-(defn query [store q]
-  (db/query store q))
+(defn query [{store :db body :body}]
+  (let [q (-> body slurp json/read-value)]
+    (try
+      {:status 200
+       :body   (db/query store q)}
+      (catch Exception e
+        {:status 404
+         :body   (merge {:error (ex-message e)}
+                        (ex-data e))}))))
