@@ -24,7 +24,7 @@
 (defn get-by-id [{store :db params :path-params}]
   (try
     {:status 200
-     :body   (db/get-by-id store (:id params))}
+     :body   (db/get-by-id store (parse-long (:id params)))}
     (catch Exception e
       {:status 404
        :body   (merge {:error (ex-message e)}
@@ -41,8 +41,8 @@
 
 (defn delete! [{store :db params :path-params}]
   (try
-    {:status 20
-     :body   (db/delete! store (:id params))}
+    (db/delete! store (parse-long (:id params)))
+    {:status 200}
     (catch Exception e
       {:status 404
        :body   (merge {:error (ex-message e)}

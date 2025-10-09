@@ -1,0 +1,40 @@
+meta {
+  name: insert bulk
+  type: http
+  seq: 2
+}
+
+post {
+  url: http://localhost:3000/items/bulk
+  body: json
+  auth: inherit
+}
+
+body:json {
+  [
+    {
+      "_id": 2,
+      "name": "book1",
+      "price": 12.99,
+      "tags": [
+        "edu",
+        "sale"
+      ],
+      "stock": 5
+    },
+    {
+      "_id": 3,
+      "name": "book2",
+      "price": 15.99,
+      "tags": [
+        "edu",
+        "sale"
+      ],
+      "stock": 8
+    }
+  ]
+}
+
+settings {
+  encodeUrl: true
+}

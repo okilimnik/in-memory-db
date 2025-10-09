@@ -54,7 +54,8 @@
     (if-let [old-doc (db/get-by-id index-store id)]
       (let [updated-doc (merge old-doc doc)]
         (db/insert! index-store updated-doc)
-        (db/insert! table-store updated-doc))
+        (db/insert! table-store updated-doc)
+        updated-doc)
       (throw (ex-info "No such document." {:_id id})))
     (throw (ex-info "Update operation requires document ID." {}))))
 
