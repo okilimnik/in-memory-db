@@ -21,10 +21,9 @@
                     :handler handler/get-by-id}]
      ["/items/:id" {:put {:parameters {:path {:id int?}}}
                     :handler handler/update!}]
-     ["/items/:id" {:put {:parameters {:path {:id int?}}}
+     ["/items/:id" {:delete {:parameters {:path {:id int?}}}
                     :handler handler/delete!}]
-     ["/items/query" {:post {:parameters {:path {:id int?}}}
-                      :handler handler/query}]]
+     ["/items/query" {:post {:handler handler/query}}]]
     {:data {:db db
             :middleware [parameters/parameters-middleware
                          wrap-keyword-params

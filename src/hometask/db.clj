@@ -74,3 +74,6 @@
 
 (defn make-store []
   (InMemoryStore. (index/make-store) (table/make-store) (atom -1)))
+
+(defn clear! [db]
+  (db/clear! db))

@@ -78,10 +78,10 @@
 ;; TODO: what does this requirement even mean???
 (defn- query-indexed-impl [table q index-store]
   #_(let [[outer inner] (apply vec (get q "filter"))]
-    (if (= outer "_id")
-      (let [[op op-val] (apply vec inner)]
-        (if (= op "$eq")
-          (let [rows (select-keys)]))))))
+      (if (= outer "_id")
+        (let [[op op-val] (apply vec inner)]
+          (if (= op "$eq")
+            (let [rows (select-keys)]))))))
 
 (defrecord TableStorage [*storage]
   IStorage
@@ -92,6 +92,7 @@
                                              (swap! *storage #(-> % (disj v) (conj new-v)))))
   (delete! [{:keys [*storage]} id] (swap! *storage disj {:_id id}))
   (query [{:keys [*storage]} q] (query-impl @*storage q))
+  (clear! [{:keys [*storage]}] (reset! *storage (sorted-set-by docs-comparator)))
   #_(query-indexed [{:keys [*storage]} q index-store] (query-indexed-impl @*storage q index-store)))
 
 (defn make-store []
