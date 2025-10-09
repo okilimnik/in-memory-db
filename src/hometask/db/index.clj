@@ -10,7 +10,7 @@
   (update! [{:keys [*storage]} v] (swap! *storage update (:_id v) merge v))
   (delete! [{:keys [*storage]} id] (swap! *storage dissoc id))
   (query [_ q] (throw (ex-info "Query is not supported on index store" {:query q})))
-  (query-indexed [_ q _] (throw (ex-info "Query is not supported on index store" {:query q}))))
+  #_(query-indexed [_ q _] (throw (ex-info "Query is not supported on index store" {:query q}))))
 
 (defn make-store []
   (IndexStore. (atom {})))

@@ -92,7 +92,7 @@
                                              (swap! *storage #(-> % (disj v) (conj new-v)))))
   (delete! [{:keys [*storage]} id] (swap! *storage disj {:_id id}))
   (query [{:keys [*storage]} q] (query-impl @*storage q))
-  (query-indexed [{:keys [*storage]} q index-store] (query-indexed-impl @*storage q index-store)))
+  #_(query-indexed [{:keys [*storage]} q index-store] (query-indexed-impl @*storage q index-store)))
 
 (defn make-store []
   (TableStorage. (atom (sorted-set-by docs-comparator))))
