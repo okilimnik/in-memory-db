@@ -7,7 +7,8 @@
 
 (def config
   {:adapter/jetty {:handler (ig/ref :handler/run-app) :port 3000}
-   :handler/run-app {:db (ig/ref :database/connection)}})
+   :handler/run-app {:db (ig/ref :database/connection)}
+   :database/connection {}})
 
 (defmethod ig/init-key :adapter/jetty [_ {:keys [handler] :as opts}]
   (run-jetty handler (-> opts (dissoc :handler) (assoc :join? false))))
@@ -21,7 +22,7 @@
 (defmethod ig/halt-key! :adapter/jetty [_ server]
   (.stop server))
 
-(defmethod ig/halt-key! :database/connection [_ db]
+#_(defmethod ig/halt-key! :database/connection [_ db]
   (db/clear! db))
 
 (defn -main []

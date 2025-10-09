@@ -15,15 +15,15 @@
 (defn router [db]
   (ring/ring-handler
    (ring/router
-    [["/items" {:post {:handler handler/insert!}}]
-     ["/items/bulk" {:post {:handler handler/insert-bulk!}}]
-     ["/items/:id" {:get {:parameters {:path {:id int?}}}
-                    :handler handler/get-by-id}]
-     ["/items/:id" {:put {:parameters {:path {:id int?}}}
-                    :handler handler/update!}]
-     ["/items/:id" {:delete {:parameters {:path {:id int?}}}
-                    :handler handler/delete!}]
-     ["/items/query" {:post {:handler handler/query}}]]
+    [["/items" {:post {:handler handler/insert!}}
+      ["/bulk" {:post {:handler handler/insert-bulk!}}]
+      ["/query" {:post {:handler handler/query}}]
+      ["/get/:id" {:get {:parameters {:path {:id int?}}
+                         :handler handler/get-by-id}
+                   :put {:parameters {:path {:id int?}}
+                         :handler handler/update!}
+                   :delete {:parameters {:path {:id int?}}
+                            :handler handler/delete!}}]]]
     {:data {:db db
             :middleware [parameters/parameters-middleware
                          wrap-keyword-params
