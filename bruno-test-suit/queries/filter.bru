@@ -1,0 +1,39 @@
+meta {
+  name: filter
+  type: http
+  seq: 2
+}
+
+post {
+  url: http://localhost:3000/items/query
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "filter": {
+      "$and" [
+        {
+          "price": {
+            "$gte": 10,
+            "$lte": 20
+          }
+        },
+        {
+          "stock": {
+            "$gt": 0
+          }
+        }
+      ]
+    }
+  }
+}
+
+settings {
+  encodeUrl: true
+}

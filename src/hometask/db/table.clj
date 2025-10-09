@@ -65,8 +65,20 @@
       {\"supplier.country\" {\"$eq\" \"US\"}}}
       {\"$or\" [{\"discontinued\" {\"$eq\" false}} {\"stock\" {\"$gte\" 10}}]}
    
+   Projection:
+      {\"project\" [\"name\", \"price\", \"supplier.country\"]}
+   
+   Sorting. Use 1 for ascending and -1 for descending. Only single-field sorting will be supported.
+      {\"sort\" { \"price\" 1 }}
+   
+   Limit:
+      {\"limit\": 1}
+   
    Example query: 
-      {\"filter\" {\"$and\" [{\"price\" {\"$gte\" 10 \"$lte\" 20}} {\"stock\" {\"$gt\" 0}}]}}
+      {\"filter\" {\"$and\" [{\"price\" {\"$gte\" 10 \"$lte\" 20}} {\"stock\" {\"$gt\" 0}}]}
+       \"project\" [\"name\", \"price\"],
+       \"sort\" { \"price\" 1 }
+       \"limit\": 1}
    "
   [table q]
   (-> table

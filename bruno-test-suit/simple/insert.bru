@@ -10,9 +10,13 @@ post {
   auth: inherit
 }
 
+headers {
+  Content-Type: application/json
+}
+
 body:json {
   {
-    "_id": 1,
+    "_id": 0,
     "name": "book",
     "price": 12.99,
     "tags": [
