@@ -73,3 +73,19 @@
              :name "Burk"
              :supplier {:country "Canada"
                         :country-code 2}}] (#'sut/apply-projections docs ["name" "supplier.country" "supplier.country-code"])))))
+
+(deftest apply-filters-test
+  (let [docs [{:_id 1
+               :price 15}
+              {:_id 2
+               :name "Burk"}]]
+    (testing "$or"
+      (is (= [{:_id 1
+               :name "Alan"
+               :supplier {:country "USA"
+                          :country-code 1}}
+              {:_id 2
+               :name "Burk"
+               :supplier {:country "Canada"
+                          :country-code 2}}] (#'sut/apply-filters docs {"$and" [{"price" {"$gte" 10 "$lte" 20}}
+                                                                                {"stock" {"$gt" 0}}]}))))))

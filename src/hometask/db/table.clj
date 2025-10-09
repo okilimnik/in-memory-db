@@ -32,21 +32,22 @@
 (def filter-ops-mapping
   {"$or" 'or "$and" 'and "$not" 'not "$gte" <= "$gt" < "$lte" >= "$lt" > "$eq" =})
 
-;;{"price" {"$gte" 10 "$lte" 20}} -> (and (<= 10 price) (>= 20 price))
-(defn- clause->clojure-form [clause]
+(defn- clause->fn [clause]
   (let [[k v] (first clause)
+        projection (projection->path k)
         items (into [] v)]
-    (cons 'and (map (fn [[op op-val]] (seq (conj [(get filter-ops-mapping op) op-val] k))) items))))
+    (fn [doc]
+      (cons 'and (map (fn [[op op-val]] (seq (conj [(get filter-ops-mapping op) op-val] (get-in doc projection)))) items)))))
 
-(defn- create-filter [filter-clause]
+(defn create-filter [filter-clause]
   (let [[outer inner] (apply vec filter-clause)
-        logical-clause (get filter-ops-mapping outer)]
-    (if logical-clause
-      (cons outer (map clause->clojure-form inner))
-      (clause->clojure-form filter-clause))))
-
-(create-filter {"$and" [{"price" {"$gte" 10 "$lte" 20}}
-                        {"stock" {"$gt" 0}}]})
+        outer-logical-clause (get filter-ops-mapping outer)
+        pred-form (fn [doc]
+                    (if outer-logical-clause
+                      (cons outer-logical-clause (map #((clause->fn %) doc) inner))
+                      ((clause->fn filter-clause) doc)))]
+    (fn [doc]
+      (eval (pred-form doc)))))
 
 (defn- apply-filters [docs filter-clause]
   (filter (create-filter filter-clause) docs))
