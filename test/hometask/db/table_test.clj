@@ -1,5 +1,5 @@
 (ns hometask.db.table-test
-  (:require [clojure.test :refer [is deftest]]
+  (:require [clojure.test :refer [is deftest testing]]
             [hometask.db.table :as sut]
             [hometask.db.storage :as db]))
 
@@ -32,3 +32,44 @@
     (doseq [doc docs]
       (db/insert! store doc))
     (is (= #{{:_id 0 :price 4} {:_id 4 :price 8}} (db/delete! store 5)))))
+
+(deftest projection->path-test
+  (is (= [:supplier :country] (#'sut/projection->path "supplier.country"))))
+
+(deftest apply-sort-test
+  (testing "sorts strings"
+    (let [docs [{:id 1 :supplier {:country "USA"}}
+                {:id 2 :supplier {:country "Canada"}}]]
+      (is (= [{:id 1 :supplier {:country "USA"}}
+              {:id 2 :supplier {:country "Canada"}}] (#'sut/apply-sort docs {"supplier.country" -1})))
+      (is (= [{:id 2 :supplier {:country "Canada"}}
+              {:id 1 :supplier {:country "USA"}}] (#'sut/apply-sort docs {"supplier.country" 1})))))
+  (testing "sorts numbers"
+    (let [docs [{:id 1 :supplier {:country-code 1}}
+                {:id 2 :supplier {:country-code 2}}]]
+      (is (= [{:id 2 :supplier {:country-code 2}}
+              {:id 1 :supplier {:country-code 1}}] (#'sut/apply-sort docs {"supplier.country-code" -1})))
+      (is (= [{:id 1 :supplier {:country-code 1}}
+              {:id 2 :supplier {:country-code 2}}] (#'sut/apply-sort docs {"supplier.country-code" 1}))))))
+
+(deftest apply-projections-test
+  (let [docs [{:_id 1
+               :name "Alan"
+               :surname "Jabb"
+               :supplier {:country "USA"
+                          :country-code 1
+                          :tel-code "+1"}}
+              {:_id 2
+               :name "Burk"
+               :surname "Wirk"
+               :supplier {:country "Canada"
+                          :country-code 2
+                          :tel-code "+2"}}]]
+    (is (= [{:_id 1
+             :name "Alan"
+             :supplier {:country "USA"
+                        :country-code 1}}
+            {:_id 2
+             :name "Burk"
+             :supplier {:country "Canada"
+                        :country-code 2}}] (#'sut/apply-projections docs ["name" "supplier.country" "supplier.country-code"])))))

@@ -28,17 +28,32 @@
   (let [doc-with-id (with-id db doc)]
     (insert-doc-with-id! db doc-with-id)))
 
+(defn- throw-on-conflict [{:keys [index-store]} doc]
+  (if (db/get-by-id index-store (:_id doc))
+    (throw (ex-info "Document with such ID already exists." {:_id (:_id doc)}))
+    doc))
+
+(defn throw-on-duplicates [docs]
+  (let [ids (map :_id docs)]
+    (if (= (count ids) (count (set ids)))
+      docs
+      (throw (ex-info "Documents have duplicates." {})))))
+
+;; TODO: think more through insert-bulk! validation logic
 (defn insert-bulk! [db docs]
   (->> docs
        (map (partial with-id db))
+       throw-on-duplicates
+       (mapv (partial throw-on-conflict db))
        (sort-by :_id)
        (mapv (partial insert-doc-with-id! db))))
 
 (defn update! [{:keys [index-store table-store]} doc]
   (if-let [id (:_id doc)]
-    (if-let [_exists? (db/get-by-id index-store id)]
-      (do (db/update! index-store doc)
-          (db/update! table-store doc))
+    (if-let [old-doc (db/get-by-id index-store id)]
+      (let [updated-doc (merge old-doc doc)]
+        (db/insert! index-store updated-doc)
+        (db/insert! table-store updated-doc))
       (throw (ex-info "No such document." {:_id id})))
     (throw (ex-info "Update operation requires document ID." {}))))
 

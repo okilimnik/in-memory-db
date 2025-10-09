@@ -15,12 +15,11 @@
     (let [store (sut/make-store)
           docs [{:price 4} {:price 5} {:price 6}]]
       (is (= (map-indexed (fn [id itm] (assoc itm :_id id)) docs) (db/insert-bulk! store docs)))))
-  ;; TODO: implement this functionality
-  #_(testing "incorrect transaction, shouldn't insert any document"
+  (testing "Documents have duplicates, shouldn't insert any document"
     (let [store (sut/make-store)
           docs [{:_id 0 :price 4} {:_id 1 :price 4} {:_id 2 :price 4}
                 {:_id 0 :price 4} {:_id 1 :price 4} {:_id 2 :price 4}]]
-      (is (thrown-with-msg? Exception #"Document with such ID already exists." (db/insert-bulk! store docs)))
+      (is (thrown-with-msg? Exception #"Documents have duplicates." (db/insert-bulk! store docs)))
       (is (= nil (db/get-by-id store 0))))))
 
 (deftest get-by-id-test

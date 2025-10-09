@@ -1,10 +1,55 @@
 (ns hometask.db.table
   (:require
-   [hometask.db.storage :refer [IStorage] :as db]))
+   [clojure.string :as str]
+   [hometask.db.storage :refer [IStorage] :as db]
+   [hometask.utils :refer [deep-merge]]))
 
 (def ^:private docs-comparator #(< (:_id %1) (:_id %2)))
 
-(defn- query-impl [table q])
+(defn- apply-limit [docs limit]
+  (if limit
+    (take limit docs)
+    docs))
+
+(defn- projection->path [projection]
+  (->> (str/split projection #"\.")
+       (mapv keyword)))
+
+(def ^:private sort-mapping {1 #(compare %1 %2) -1 #(compare %2 %1)})
+
+(defn- apply-sort [docs sorting]
+  (if sorting
+    (let [[projection direction] (apply vec sorting)]
+      (sort-by #(get-in % (projection->path projection)) (get sort-mapping direction) docs))
+    docs))
+
+(defn- apply-projections [docs projections]
+  (let [paths (map projection->path projections)]
+    (for [doc docs]
+      (reduce #(deep-merge %1 (assoc-in {} %2 (get-in doc %2))) {:_id (:_id doc)} paths))))
+
+(defn- query-impl
+  "Query supports filtering, projection, sorting and limiting:
+   Filtering:
+      $or: [ <expr>, ... ]  - Logical OR of multiple exprs
+      $and: [ <expr>, ... ] - Logical AND of multiple exprs
+      $not: <expr>          - Logical NOT of a single expr
+  
+      Example filter:
+      {:$and [{:price {:$gte 10 :$lte 20}} {:stock {:$gt 0}}]}
+      {:supplier {:country {:$eq \"US\"}}}
+      {:$or [{:discontinued {:$eq false}} {:stock {:$gte 10}}]}
+   
+   Example query: 
+      {:filter {:$and [{:price {:$gte 10 :$lte 20}} {:stock {:$gt 0}}]}}
+
+
+   "
+  [table {filter-clauses :filter projections :project sorting :sort limit :limit}]
+  (-> table
+      (apply-projections projections)
+      (apply-sort sorting)
+      (apply-limit limit)))
 
 (defrecord TableStorage [*storage]
   IStorage
