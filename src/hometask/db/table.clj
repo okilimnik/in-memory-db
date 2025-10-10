@@ -85,9 +85,9 @@
   [table q]
   (-> table
       (apply-filters (get q "filter"))
-      (apply-projections (get q "project"))
       (apply-sort (get q "sort"))
-      (apply-limit (get q "limit"))))
+      (apply-limit (get q "limit"))
+      (apply-projections (get q "project"))))
 
 ;; TODO: what does this requirement even mean???
 (defn- query-indexed-impl [table q index-store]
